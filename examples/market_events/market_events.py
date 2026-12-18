@@ -96,7 +96,10 @@ def attach_weather(rows, observations):
     for row in rows:
         key = (row["symbol"], row["event_date"])
         weather = observations.get(key)
-        location, temperature, precipitation = weather if weather is not None else (None, None, None)
+        if weather is None:
+            location, temperature, precipitation = None, None, None
+        else:
+            location, temperature, precipitation = weather
         yield {
             **row,
             "weather_location": location,

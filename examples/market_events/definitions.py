@@ -40,7 +40,7 @@ def daily_weather(config: WeatherConfig):
 
 @dg.asset
 def political_event_returns(stock_prices, political_events, daily_weather):
-    if daily_weather is None:
+    if daily_weather is None or (isinstance(daily_weather, dict) and not daily_weather):
         return dg.Output([], metadata={"missing_weather": True})
     price_rows = (
         dict(zip(COLUMNS, values))
