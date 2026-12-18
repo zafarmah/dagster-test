@@ -25,6 +25,5 @@ def validate_stock_data(stocks):
 @asset(deps=[validate_stock_data])
 def calculate_daily_returns(validated_stocks):
     validated_stocks = validated_stocks.sort_values(by=['symbol', 'date'])
-    validated_stocks['daily_return'] = validated_stocks.groupby('symbol')['close'].
-        pct_change().fillna(0)  # First day return is null
+    validated_stocks['daily_return'] = validated_stocks.groupby('symbol')['close'].pct_change().fillna(0)  # First day return is null
     return validated_stocks[['symbol', 'date', 'daily_return']]
