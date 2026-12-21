@@ -1,7 +1,6 @@
-from dagster import asset, job, Definitions, ScheduleDefinition, daily_schedule
+from dagster import asset, job, Definitions, ScheduleDefinition
 import pandas as pd
 import requests
-import json
 
 # Fetch recent earthquake data from USGS GeoJSON Feed
 def fetch_earthquake_data():
