@@ -10,7 +10,7 @@ def fetch_earthquake_data():
 
 # Clean and structure the fetched data
 @asset
-def clean_earthquake_data():
+def clean_earthquake_data() -> pd.DataFrame:
     data = fetch_earthquake_data()
     features = data['features']
     records = []
@@ -30,7 +30,7 @@ def clean_earthquake_data():
 
 # Aggregate earthquake data per day
 @asset
-def aggregate_earthquake_data(cleaned_data: pd.DataFrame):
+def aggregate_earthquake_data(cleaned_data: pd.DataFrame) -> pd.DataFrame:
     cleaned_data['date'] = pd.to_datetime(cleaned_data['time'], unit='ms').dt.date
     aggregated = cleaned_data.groupby('date').agg(
         count=('id', 'count'),
@@ -40,9 +40,7 @@ def aggregate_earthquake_data(cleaned_data: pd.DataFrame):
 
 # Define the job
 @job
-def earthquake_pipeline():
-    cleaned_data = clean_earthquake_data()
-    aggregated_data = aggregate_earthquake_data(cleaned_data)
+def earthquake_pipeline(cleaned_data: pd.DataFrame, aggregated_data: pd.DataFrame):
     return aggregated_data
 
 # Schedule the pipeline to run every hour

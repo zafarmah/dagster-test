@@ -17,6 +17,9 @@ def test_aggregate_earthquake_data(mock_fetch):
         'id': ['1', '2', '3'],
         'time': [1609459200000, 1609545600000, 1609632000000],
         'magnitude': [2.5, 3.0, 4.0],
+        'latitude': [0.0, 0.1, 0.2],
+        'longitude': [0.0, 0.1, 0.2],
+        'depth': [10.0, 20.0, 30.0]
     })
     aggregated_data = aggregate_earthquake_data(mock_cleaned_data)
     assert aggregated_data.shape[0] == 3  # Test aggregation per day
