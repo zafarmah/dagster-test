@@ -1,4 +1,4 @@
-from dagster import asset, Definitions, ScheduleDefinition, daily_schedule, op
+from dagster import asset, job, Definitions, ScheduleDefinition, daily_schedule
 import pandas as pd
 import requests
 import json
@@ -39,9 +39,9 @@ def aggregate_earthquake_data(cleaned_data: pd.DataFrame):
     ).reset_index()
     return aggregated
 
-# Define the pipeline
-@op
-def pipeline():
+# Define the job
+@job
+def earthquake_pipeline():
     cleaned_data = clean_earthquake_data()
     aggregated_data = aggregate_earthquake_data(cleaned_data)
     return aggregated_data
@@ -49,7 +49,7 @@ def pipeline():
 # Schedule the pipeline to run every hour
 hourly_schedule = ScheduleDefinition(
     cron_schedule='0 * * * *',
-    job=pipeline,
+    job=earthquake_pipeline,
 )
 
 # Define the pipeline's assets and schedules
