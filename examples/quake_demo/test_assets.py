@@ -11,4 +11,5 @@ def test_average_magnitude(mock_get):
         ]
     }
     mags = [f["properties"]["mag"] for f in mock_get.return_value.json.return_value["features"]]
-    assert average_magnitude(mags) > 0
+    expected_average = (4.5 + 5.0 + 3.0) / 3
+    assert average_magnitude(mags) == expected_average

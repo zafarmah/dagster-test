@@ -14,6 +14,8 @@ def raw_quakes():
 
 @asset
 def quake_magnitudes(raw_quakes):
+    if not isinstance(raw_quakes, dict) or "features" not in raw_quakes:
+        return []  # handle unexpected structure
     features = raw_quakes["features"]
     return [f["properties"]["mag"] for f in features]
 
@@ -27,8 +29,12 @@ def average_magnitude(quake_magnitudes):
 @asset
 def strongest_quake(raw_quakes):
     try:
+        if "features" not in raw_quakes:
+            raise KeyError("'features' key not found in raw_quakes")
         return max(raw_quakes["features"], key=lambda f: f["properties"]["mag"])
-    except (KeyError, ValueError):
+    except KeyError:
+        return None
+    except ValueError:
         return None
 
 
