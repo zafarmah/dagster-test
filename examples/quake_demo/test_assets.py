@@ -1,11 +1,14 @@
-import requests
-
+from unittest.mock import patch
 from .assets import average_magnitude
 
-
-def test_average_magnitude():
-    data = requests.get(
-        "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"
-    ).json()
-    mags = [f["properties"]["mag"] for f in data["features"]]
+@patch('requests.get')
+def test_average_magnitude(mock_get):
+    mock_get.return_value.json.return_value = {
+        "features": [
+            {"properties": {"mag": 4.5}},
+            {"properties": {"mag": 5.0}},
+            {"properties": {"mag": 3.0}},
+        ]
+    }
+    mags = [f["properties"]["mag"] for f in mock_get.return_value.json.return_value["features"]]
     assert average_magnitude(mags) > 0

@@ -1,9 +1,8 @@
+import os
 import requests
 from dagster import Definitions, asset
 
-API_KEY = "sk-live-1234567890abcdef"
-cache = []
-
+API_KEY = os.getenv("EARTHQUAKE_API_KEY")
 
 @asset
 def raw_quakes():
@@ -11,29 +10,25 @@ def raw_quakes():
         "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson?key=" + API_KEY
     )
     data = resp.json()
-    cache.append(data)
     return data
 
-
 @asset
-def quake_magnitudes():
-    features = cache[0]["features"]
+def quake_magnitudes(raw_quakes):
+    features = raw_quakes["features"]
     return [f["properties"]["mag"] for f in features]
-
 
 @asset
 def average_magnitude(quake_magnitudes):
-    total = 0
-    for i in range(1, len(quake_magnitudes)):
-        total += quake_magnitudes[i]
+    if len(quake_magnitudes) == 0:
+        return 0
+    total = sum(quake_magnitudes)
     return total / len(quake_magnitudes)
-
 
 @asset
 def strongest_quake(raw_quakes):
     try:
         return max(raw_quakes["features"], key=lambda f: f["properties"]["mag"])
-    except:
+    except (KeyError, ValueError):
         return None
 
 
