@@ -11,9 +11,13 @@ logging.basicConfig(level=logging.INFO)
 @op
 def fetch_weather_data() -> pd.DataFrame:
     API_KEY = os.getenv("OPENWEATHERMAP_API_KEY")
+    if API_KEY is None:
+        logging.error("OpenWeatherMap API key is not set in the environment.")
+        raise EnvironmentError("OpenWeatherMap API key is required.")
+    
     ENDPOINT = "http://api.openweathermap.org/data/2.5/weather"
     city = "London"
-    
+
     response = requests.get(ENDPOINT, params={"q": city, "appid": API_KEY})
     data = response.json()
     
@@ -26,6 +30,10 @@ def fetch_weather_data() -> pd.DataFrame:
 @op
 def fetch_tech_stock_prices() -> pd.DataFrame:
     API_KEY = os.getenv("ALPHA_VANTAGE_API_KEY")
+    if API_KEY is None:
+        logging.error("Alpha Vantage API key is not set in the environment.")
+        raise EnvironmentError("Alpha Vantage API key is required.")
+    
     ENDPOINT = "https://www.alphavantage.co/query"
     symbols = ['AAPL', 'GOOGL', 'MSFT']
     stock_data = []
@@ -53,9 +61,15 @@ def combine_data(weather_data: pd.DataFrame, stock_data: pd.DataFrame) -> pd.Dat
     if 'date' not in weather_data.columns or 'date' not in stock_data.columns:
         raise ValueError("Date column not found in weather or stock data.")
 
-    # Validate date formats (implement validation logic as required)
+    # Validate date formats
+    if not pd.to_datetime(weather_data['date'], errors='coerce').notnull().all():
+        raise ValueError("Date format in weather data is invalid.")
     
-    combined_data = pd.merge(weather_data, stock_data, on="date", how='outer')
+    if not pd.to_datetime(stock_data['date'], errors='coerce').notnull().all():
+        raise ValueError("Date format in stock data is invalid.")
+    
+    combined_data = pd.merge(weather_data, stock_data, on="date", how='outer', validate='one_to_one')
+    
     return combined_data
 
 @job
