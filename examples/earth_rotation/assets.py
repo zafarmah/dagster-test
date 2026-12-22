@@ -30,7 +30,7 @@ def rotation_angle(angular_velocity):
     now = datetime.now()
     timestamps.append(now)  # Add new timestamp
     history.append(now)  # Manage history size
-    return angular_velocity * now.timestamp()  # Use a stable method for calculations
+    return angular_velocity * (now - datetime(1970, 1, 1)).total_seconds()  # Use a stable method for calculations
 
 @asset
 def day_length_drift(rotation_period):
