@@ -6,7 +6,7 @@ from dagster import Definitions, ScheduleDefinition, asset, define_asset_job
 
 EARTH_RADIUS_KM = 6378.137
 SIDEREAL_DAY_SECONDS = 24 * 60 * 60
-history = []
+history = deque(maxlen=100)  # Limit the size of history
 timestamps = deque(maxlen=100)  # Limit the size of timestamps
 
 @asset
@@ -29,8 +29,8 @@ def surface_speed(equatorial_speed, latitude=45):
 def rotation_angle(angular_velocity):
     now = datetime.now()
     timestamps.append(now)  # Add new timestamp
-    history.append(now)
-    return angular_velocity * now.timestamp()
+    history.append(now)  # Manage history size
+    return angular_velocity * now.timestamp()  # Use a stable method for calculations
 
 @asset
 def day_length_drift(rotation_period):
@@ -45,4 +45,4 @@ rotation_schedule = ScheduleDefinition(job=rotation_job, cron_schedule="* * * * 
 defs = Definitions(
     assets=[rotation_period, angular_velocity, equatorial_speed, surface_speed],
     schedules=[rotation_schedule],
-)
+)  
