@@ -14,10 +14,8 @@ def fetch_anime_data() -> list:
 
         if anime_data is None:
             raise ValueError("No data returned from API")
-        
-        # Validate data before materializing
-        yield AssetMaterialization.asset_key("anime_data", metadata={"count": len(anime_data)})
-        return anime_data
+
+        return anime_data  # Return data before materializing
     except Exception as e:
         raise RuntimeError(f"An error occurred while fetching anime data: {e}")
 
@@ -28,8 +26,8 @@ def clean_anime_data(anime_data: list) -> list:
     Clean the data, removing duplicates and unwanted entries.
     """
     cleaned_data = list({anime['id']: anime for anime in anime_data}.values())  # Remove duplicates by anime ID
-    # Validate data before materializing
-    yield AssetMaterialization.asset_key("cleaned_data", metadata={"count": len(cleaned_data)})
+    if cleaned_data:
+        yield AssetMaterialization.asset_key("cleaned_data", metadata={"count": len(cleaned_data)})
     return cleaned_data
 
 # Asset to aggregate the anime data
@@ -40,11 +38,12 @@ def aggregate_anime_data(cleaned_data: list) -> dict:
     """
     if not cleaned_data:
         return {"total": 0, "average_rating": 0}  # Safeguard against empty data
-    
+
+    total = len(cleaned_data)
+    average_rating = sum(anime['rating'] for anime in cleaned_data) / total if total > 0 else 0
     aggregated_data = {
-        "total": len(cleaned_data),
-        "average_rating": sum(anime['rating'] for anime in cleaned_data) / len(cleaned_data)
-        # Add more aggregation criteria as necessary
+        "total": total,
+        "average_rating": average_rating
     }
     yield AssetMaterialization.asset_key("aggregated_data", metadata={"count": aggregated_data["total"]})
     return aggregated_data
@@ -53,7 +52,9 @@ def aggregate_anime_data(cleaned_data: list) -> dict:
 @job
 def create_anime_pipeline():
     try:
-        aggregated_data = aggregate_anime_data(clean_anime_data(fetch_anime_data()))
+        anime_data = fetch_anime_data()
+        cleaned_data = clean_anime_data(anime_data)
+        aggregated_data = aggregate_anime_data(cleaned_data)
     except Exception as e:
         raise RuntimeError(f"An error occurred in the pipeline execution: {e}")
 
