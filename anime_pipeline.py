@@ -1,28 +1,47 @@
 from dagster import op, job, Definitions, AssetMaterialization, ScheduleDefinition
+import requests
 
 # Asset to fetch anime data from an API
 @op
-def fetch_anime_data():
-    # Fetch anime data from a data source/API
-    # Assume we get data in JSON format
-    anime_data = ...  # replace with data fetching logic
-    yield AssetMaterialization.asset_key("anime_data", metadata={"count": len(anime_data)})
-    return anime_data
+def fetch_anime_data() -> list:
+    """
+    Fetch anime data from a public API and handle potential errors.
+    """
+    try:
+        response = requests.get("https://api.anime.com/anime")  # Example API endpoint
+        response.raise_for_status()  # Raise an error for bad responses
+        anime_data = response.json()  # Parse the JSON response
+
+        if anime_data is None:
+            raise ValueError("No data returned from API")
+        
+        yield AssetMaterialization.asset_key("anime_data", metadata={"count": len(anime_data)})
+        return anime_data
+    except Exception as e:
+        raise RuntimeError(f"An error occurred while fetching anime data: {e}")
 
 # Asset to clean the anime data
 @op
-def clean_anime_data(anime_data):
-    # Clean the data, remove duplicates, etc.
-    cleaned_data = ...  # replace with cleaning logic
+def clean_anime_data(anime_data: list) -> list:
+    """
+    Clean the data, removing duplicates and unwanted entries.
+    """
+    cleaned_data = list({anime['id']: anime for anime in anime_data}.values())  # Remove duplicates by anime ID
     yield AssetMaterialization.asset_key("cleaned_data", metadata={"count": len(cleaned_data)})
     return cleaned_data
 
 # Asset to aggregate the anime data
 @op
-def aggregate_anime_data(cleaned_data):
-    # Aggregate data, e.g., based on anime ratings or genres
-    aggregated_data = ...  # replace with aggregation logic
-    yield AssetMaterialization.asset_key("aggregated_data", metadata={"count": len(aggregated_data)})
+def aggregate_anime_data(cleaned_data: list) -> dict:
+    """
+    Aggregate data based on ratings or genres.
+    """
+    aggregated_data = {
+        "total": len(cleaned_data),
+        "average_rating": sum(anime['rating'] for anime in cleaned_data) / len(cleaned_data) if cleaned_data else 0
+        # Add more aggregation criteria as necessary
+    }
+    yield AssetMaterialization.asset_key("aggregated_data", metadata={"count": aggregated_data["total"]})
     return aggregated_data
 
 # Job definition involving all assets
